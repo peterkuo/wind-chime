@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f2efe7">
+  <meta name="description" content="Iron Wind Chime — a cast-iron furin and plain washi slip with WebAudio harmonics, gentle physics, and private URL-hash greetings.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Iron Wind Chime">
+  <meta property="og:description" content="A quiet cast-iron wind chime and washi slip. Tap or let the breeze pass to hear clear synthesized overtones and reveal a short note.">
+  <title>Iron Wind Chime</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <div id="errorBanner" class="error-banner" role="alert" hidden>
+    <span id="errorText" data-text="errorFallback">Something went wrong.</span>
+    <div class="error-actions">
+      <button id="errorReset" type="button" data-text="resetPrefs">Reset preferences</button>
+      <button id="errorReload" type="button" data-text="reloadApp">Reload</button>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-group">
+        <strong id="appTitle" data-text="appTitle">Iron Wind Chime</strong>
+        <small class="release-stamp" dir="ltr"><span id="version">v001 · Beta</span> <span class="author-tag">by TaiOne</span></small>
+      </div>
+      <div class="topbar-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" class="icon-btn" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <main id="chimeStage" class="stage">
+      <div class="stage-anchor" dir="ltr">
+        <div class="cord-top" aria-hidden="true"></div>
+
+        <div id="chimeRig" class="chime-rig">
+          <div id="bellSwing" class="bell-swing">
+            <div id="rippleLayer" class="ripple-layer" aria-hidden="true"></div>
+
+            <button id="bellHit" class="bell-hit" type="button" aria-label="Ring the iron wind chime">
+              <svg id="bellSvg" class="bell-svg" viewBox="0 0 180 154" width="180" height="154" aria-hidden="true" focusable="false">
+                <defs>
+                  <linearGradient id="ironBody" x1="16%" y1="6%" x2="86%" y2="94%">
+                    <stop offset="0%" stop-color="#4e5459"/>
+                    <stop offset="28%" stop-color="#30353a"/>
+                    <stop offset="68%" stop-color="#1e2226"/>
+                    <stop offset="100%" stop-color="#35393e"/>
+                  </linearGradient>
+                  <radialGradient id="ironSheen" cx="34%" cy="32%" r="58%">
+                    <stop offset="0%" stop-color="#8b949b" stop-opacity="0.34"/>
+                    <stop offset="55%" stop-color="#5a6168" stop-opacity="0.06"/>
+                    <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+                  </radialGradient>
+                  <linearGradient id="ironLip" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#1d2023"/>
+                    <stop offset="30%" stop-color="#60676e"/>
+                    <stop offset="52%" stop-color="#3c4248"/>
+                    <stop offset="78%" stop-color="#191b1e"/>
+                    <stop offset="100%" stop-color="#2c3035"/>
+                  </linearGradient>
+                  <linearGradient id="clapperMetal" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#8b7d6b"/>
+                    <stop offset="50%" stop-color="#5e5243"/>
+                    <stop offset="100%" stop-color="#3b342b"/>
+                  </linearGradient>
+                </defs>
+
+                <!-- Suspension ring -->
+                <path d="M84 18 C84 8, 96 8, 96 18" fill="none" stroke="#5b544b" stroke-width="3.2" stroke-linecap="round"/>
+                <rect x="86" y="16" width="8" height="6" rx="2" fill="#2f3337"/>
+
+                <!-- Bell crown collar -->
+                <ellipse cx="90" cy="24" rx="14" ry="4" fill="#3a3f44"/>
+
+                <!-- Nambu Tekki dome body -->
+                <path d="M77 24 C45 34, 24 68, 22 118 C22 123, 28 128, 36 130 Q90 140 144 130 C152 128, 158 123, 158 118 C156 68, 135 34, 103 24 Z" fill="url(#ironBody)"/>
+                <path d="M77 24 C45 34, 24 68, 22 118 C22 123, 28 128, 36 130 Q90 140 144 130 C152 128, 158 123, 158 118 C156 68, 135 34, 103 24 Z" fill="url(#ironSheen)"/>
+
+                <!-- Subtle arare cast-iron relief bands -->
+                <g fill="#6d757c" opacity="0.26">
+                  <circle cx="52" cy="56" r="1.9"/><circle cx="66" cy="53" r="1.9"/><circle cx="82" cy="51" r="1.9"/><circle cx="98" cy="51" r="1.9"/><circle cx="114" cy="53" r="1.9"/><circle cx="128" cy="56" r="1.9"/>
+                  <circle cx="42" cy="70" r="2.1"/><circle cx="56" cy="67" r="2.1"/><circle cx="72" cy="65" r="2.1"/><circle cx="90" cy="64" r="2.1"/><circle cx="108" cy="65" r="2.1"/><circle cx="124" cy="67" r="2.1"/><circle cx="138" cy="70" r="2.1"/>
+                  <circle cx="35" cy="86" r="2.2"/><circle cx="50" cy="83" r="2.2"/><circle cx="66" cy="80" r="2.2"/><circle cx="82" cy="79" r="2.2"/><circle cx="98" cy="79" r="2.2"/><circle cx="114" cy="80" r="2.2"/><circle cx="130" cy="83" r="2.2"/><circle cx="145" cy="86" r="2.2"/>
+                  <circle cx="31" cy="102" r="2.2"/><circle cx="46" cy="99" r="2.2"/><circle cx="62" cy="96" r="2.2"/><circle cx="78" cy="95" r="2.2"/><circle cx="90" cy="94" r="2.2"/><circle cx="102" cy="95" r="2.2"/><circle cx="118" cy="96" r="2.2"/><circle cx="134" cy="99" r="2.2"/><circle cx="149" cy="102" r="2.2"/>
+                </g>
+
+                <!-- Recessed casting rib -->
+                <path d="M27 110 Q90 120 153 110" fill="none" stroke="#141719" stroke-width="1.4" opacity="0.55"/>
+                <path d="M27 111.5 Q90 121.5 153 111.5" fill="none" stroke="#7a8289" stroke-width="0.9" opacity="0.28"/>
+
+                <!-- Bell hollow & inner rim -->
+                <ellipse cx="90" cy="123" rx="66" ry="12" fill="#131517"/>
+                <path d="M22 118 C22 125, 48 134, 90 134 C132 134, 158 125, 158 118 C158 121, 134 130, 90 130 C46 130, 22 121, 22 118 Z" fill="url(#ironLip)"/>
+
+                <!-- Inner clapper tongue -->
+                <line x1="90" y1="116" x2="90" y2="140" stroke="#4d443a" stroke-width="2.2" stroke-linecap="round"/>
+                <circle cx="90" cy="138" r="5" fill="url(#clapperMetal)"/>
+                <line x1="90" y1="143" x2="90" y2="154" stroke="#6f6457" stroke-width="1.5"/>
+              </svg>
+            </button>
+
+            <div id="slipSwing" class="slip-swing">
+              <div class="thread-mid" aria-hidden="true"></div>
+              <div class="slip-perspective">
+                <div id="slipFlip" class="slip-flip">
+                  <div id="slipFront" class="slip-face slip-front" data-paper="kinari">
+                    <span class="slip-hole" aria-hidden="true"></span>
+                    <span class="slip-rule" aria-hidden="true"></span>
+                    <svg id="slipSeal" class="slip-seal" viewBox="0 0 28 28" width="24" height="24" aria-hidden="true" hidden>
+                      <rect x="3" y="3" width="22" height="22" rx="3" fill="none" stroke="currentColor" stroke-width="1.35"/>
+                      <line x1="14" y1="7.5" x2="14" y2="20.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+                      <circle cx="14" cy="14" r="2.2" fill="currentColor"/>
+                    </svg>
+                    <button id="slipTrigger" class="slip-hit-btn" type="button" aria-label="Flip paper slip"></button>
+                  </div>
+                  <div id="slipBack" class="slip-face slip-back" data-paper="kinari">
+                    <span class="slip-hole" aria-hidden="true"></span>
+                    <span class="slip-rule" aria-hidden="true"></span>
+                    <div id="slipText" class="slip-text" dir="auto"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <p id="statusHint" class="status-hint" role="status" aria-live="polite" data-text="hintBlank">Tap or flick the chime</p>
+      <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+    </main>
+
+    <nav class="dock" aria-label="Controls">
+      <button id="breezeBtn" class="dock-btn" type="button" aria-pressed="false">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 9h11.5a2.5 2.5 0 1 0-2.4-3.2"/>
+          <path d="M3 13h14a2.5 2.5 0 1 1-2.3 3.4"/>
+          <path d="M6 17h5"/>
+        </svg>
+        <span id="breezeLabel" data-text="breeze">Breeze</span>
+      </button>
+
+      <button id="soundBtn" class="dock-btn" type="button" aria-pressed="true">
+        <svg class="icon-sound-on" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 10v4h3.5L13 18V6L8.5 10H5z"/>
+          <path d="M16.5 9.2a4 4 0 0 1 0 5.6"/>
+          <path d="M19 6.8a7.5 7.5 0 0 1 0 10.4"/>
+        </svg>
+        <svg class="icon-sound-off" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 10v4h3.5L13 18V6L8.5 10H5z"/>
+          <line x1="16.5" y1="9.5" x2="21" y2="14.5"/>
+          <line x1="21" y1="9.5" x2="16.5" y2="14.5"/>
+        </svg>
+        <span id="soundLabel" data-text="soundOn">Sound</span>
+      </button>
+
+      <button id="composeBtn" class="dock-btn dock-btn-primary" type="button" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="7" y="3" width="10" height="18" rx="1.5"/>
+          <circle cx="12" cy="6.2" r="0.8" fill="currentColor" stroke="none"/>
+          <line x1="10" y1="10.5" x2="14" y2="10.5"/>
+          <line x1="10" y1="14" x2="14" y2="14"/>
+        </svg>
+        <span id="composeLabel" data-text="writeSlip">Write slip</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Compose & Share Dialog -->
+  <dialog id="composeDialog" class="sheet" aria-labelledby="composeTitle">
+    <form method="dialog" class="sheet-header">
+      <h2 id="composeTitle" data-text="composeTitle">Write a slip</h2>
+      <button id="composeClose" class="icon-btn" type="submit" aria-label="Close">×</button>
+    </form>
+
+    <div class="sheet-body">
+      <fieldset class="field-group">
+        <legend data-text="paperColor">Washi paper</legend>
+        <div id="paperSwatches" class="swatch-grid"></div>
+      </fieldset>
+
+      <div class="field-group">
+        <div class="label-row">
+          <label for="noteInput" data-text="noteLabel">Short note</label>
+          <span id="noteCount" class="char-count" dir="ltr">0/60</span>
+        </div>
+        <textarea id="noteInput" rows="2" maxlength="60" placeholder="A short note (optional)"></textarea>
+        <div id="sampleNotes" class="sample-chips" aria-label="Examples"></div>
+      </div>
+
+      <p id="composeHint" class="micro-note" data-text="hashPrivacy">Your note lives only inside the link hash (#) and is never uploaded. Avoid private secrets.</p>
+
+      <div id="shareUrlWrap" class="share-url-wrap" hidden>
+        <input id="shareUrlInput" type="text" readonly dir="ltr" aria-label="Share URL">
+      </div>
+
+      <div class="sheet-actions">
+        <button id="copyLinkBtn" class="btn-solid" type="button" data-text="copyLink">Copy link</button>
+        <button id="nativeShareBtn" class="btn-soft" type="button" data-text="share" hidden>Share</button>
+        <button id="applyLocalBtn" class="btn-soft" type="button" data-text="previewSlip">Hang it</button>
+        <button id="blankBtn" class="btn-ghost" type="button" data-text="clear">Clear</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Help & Preferences Dialog -->
+  <dialog id="helpDialog" class="sheet" aria-labelledby="guide">
+    <form method="dialog" class="sheet-header">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" class="icon-btn" type="submit" aria-label="Close">×</button>
+    </form>
+
+    <section class="help-section">
+      <h3 data-text="prefsTitle">Tone &amp; preferences</h3>
+      <div id="voiceGroup" class="voice-group" role="group" aria-label="Chime tone">
+        <button id="voiceClassic" class="seg-btn" type="button" data-voice="classic" aria-pressed="true" data-text="voiceClassic">Nambu Clear</button>
+        <button id="voiceDeep" class="seg-btn" type="button" data-voice="deep" aria-pressed="false" data-text="voiceDeep">Deep Bell</button>
+        <button id="voiceCrisp" class="seg-btn" type="button" data-voice="crisp" aria-pressed="false" data-text="voiceCrisp">High Crisp</button>
+      </div>
+      <div class="help-share-row">
+        <button id="helpShareBtn" class="btn-soft" type="button" data-text="copyCurrentUrl">Copy current chime link</button>
+      </div>
+    </section>
+
+    <section class="help-section help-prose">
+      <p data-text="helpRing"></p>
+      <p data-text="helpAudio"></p>
+      <p data-text="helpShare"></p>
+    </section>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="wind-chime.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=wind-chime&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">Explore other apps by TaiOne ↗</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+</body>
+</html>
