@@ -78,7 +78,18 @@ async function checkVisibleButtonsLiveness(page, failures, label = 'liveness') {
       storage: (() => { try { return JSON.stringify(localStorage); } catch { return ''; } })()
     }));
     try {
-      await btn.click({ timeout: 2000 });
+      const isPhysicsMoving = await btn.evaluate(el => Boolean(el.closest('.chime-rig')));
+      if (isPhysicsMoving) {
+        const hitOk = await btn.evaluate(el => {
+          const r = el.getBoundingClientRect();
+          const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          return Boolean(top && (top === el || el.contains(top)));
+        });
+        if (!hitOk) throw Error('center point occluded by another element');
+        await btn.click({ timeout: 2000, force: true });
+      } else {
+        await btn.click({ timeout: 2000 });
+      }
     } catch (err) {
       failures.push(`[${label}] UNCLICKABLE button #${info.id} ("${info.text}"): ${err.message.split('\n')[0]}`);
       continue;
