@@ -2,7 +2,7 @@
 
 A quiet cast-iron wind chime (*Nambu Tekki furin*) and plain washi paper slip (*tanzaku*) for phones, tablets, and desktop browsers.
 
-**Live app:** https://peterkuo.github.io/wind-chime/  
+**Live app:** https://peterkuo.github.io/wind-chime/
 **All apps directory:** https://peterkuo.github.io/webApps/
 
 ## What it does

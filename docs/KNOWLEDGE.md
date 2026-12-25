@@ -43,6 +43,7 @@
 - `2026-12-25`｜拖曳撥動風鈴後同時觸發 `pointerup` 與 `click` 會造成雙重敲響。｜加入 `suppressNextBellClick` 旗標，拖曳放開後吞掉緊接著的 `click`。
 - `2026-12-25`｜3D 翻轉至背面（`.slip-back`）後位於正面的 `#slipTrigger` 會因 `backface-visibility: hidden` 無法點擊翻回。｜於 `.slip-back` 補掛指標事件並檢查 `window.getSelection()` 非空時不翻面，兼顧點空白翻回與長按選字複製。
 - `2026-12-25`｜對 `<svg>` 元素設定 `svgEl.hidden = false` 不會移除 HTML `hidden` 屬性（`SVGElement` 非 `HTMLElement`），導致封緘印記仍為 `display: none`。｜一律改用 `svgEl.toggleAttribute('hidden', cond)`。`[promote:global]`
+- `2026-12-25`｜`webapp-kit/template/tools/smoke.mjs` 第 202 行將 `URL` 物件傳入 `pathToFileURL(offlinePath)`，在 Node 24 CI 會拋 `ERR_INVALID_ARG_TYPE`。｜改用 `offlinePath.href`（並回報共通規範修正範本）。`[promote:global]`
 
 ### 🚫 故意不做／已否決方案（Anti-Patterns）
 - `2026-12-25`｜**不做 `url()` 於 `style.css`**：`tools/verify.mjs` 禁止 CSS 出現 `@import` 與 `url()`，紙紋感一律改用純 CSS `repeating-linear-gradient` 與 SVG。
