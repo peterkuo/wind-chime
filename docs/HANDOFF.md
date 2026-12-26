@@ -17,7 +17,7 @@
 - `locales.js`：完整 18 語系翻譯（含 `en`、`zh-TW` 精修短句與 18 語系系統說明外殼）。
 - `site.js` / `download.js` / `versions.js` / `sw.js` / `manifest.webmanifest`：沿用 `webapp-kit` 標準（瀏覽器自動更新、安裝版手動更新、快取隔離、GoatCounter 固定路徑 `/wind-chime/`、按需載入歷史版本）。
 - **資料保存**：僅以 `localStorage` 的 `getItem`/`setItem`/`removeItem`（全包 `try/catch`）保存 `wind-chime.prefs.v1`（`schemaVersion: 1`, `voice`, `muted`）與 `wind-chime.language`；**絕不**將接收到的他人短句寫入 `localStorage`、`document.title` 或統計。
-- **版本**：`v001`（畫面顯示 `v001 · Beta`）。
+- **版本**：`v002`（畫面顯示 `v002 · Beta`）。
 
 ## 單檔離線版產生與驗收、授權和素材來源
 - `node tools/offline.mjs`（或 `node tools/prepare-preview.mjs`）產生零依賴 `offline.html`。
@@ -58,6 +58,11 @@ node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs wind-chime
 - 正式站驗證與搜尋索引狀態：尚未發布／尚未驗證。
 
 ## 已測項目與結果、實機待測項目
+- **v002 修繕（2026-12-26，依 `docs/REVIEW.md` 完成 Top 3 與關鍵 Bug）**：
+  - Top Layer 回饋（R098）：`#toast` 改為 `popover="manual"`，並於 `#composeDialog` 與 `#helpDialog` 新增 inline status（`#composeStatus`、`#helpStatus`、`#helpShareUrlWrap`）與按鈕短暫 `已複製 ✓` 回饋；按 `#copyLinkBtn` 同步掛上主舞台預覽。
+  - 防誤清與草稿邊界（R099）：`#blankBtn` 改為僅清空對話框草稿不偷洗主舞台與 `location.hash`；區分他人來信（`slipIsIncoming`）回寄預設空白草稿；套用或關閉未編輯對話框時清空 `#noteInput` 讓 `canApplyUpdate()` 恢復正常。
+  - 背面翻回與互動物理：解除 `#slipText` 全面封鎖（無拖曳且未選字時輕點即可翻回正面，並強化 `click` 時 `ensureAudio()` 解鎖）；補齊全域 `Space` / `Enter` 敲響快捷鍵；`scheduleNextGust()` 升級為 65% 無聲輕風微晃 + 35% 陣風清響（連續最多 4 次無聲）；補齊 32–60 字直排短冊自適應字級（`is-long` / `is-dense`）與 `.sample-chip` 恢復 44px 觸控高度（R100）。
+  - 已重建 `offline.html` 並全數通過：`node --test tools/verify.mjs` **19/19 PASS**、`stability-lint.mjs wind-chime --strict` **PASS（0 error, 0 warn）**、`stability-smoke.mjs wind-chime` **PASS（5/5 gates）**。
 - `node --test tools/verify.mjs`：**19/19 PASS**
 - `stability-lint.mjs wind-chime --strict`：**PASS（0 error(s), 0 warn(s)）**
 - `stability-smoke.mjs wind-chime`：**PASS（5/5 gates）**

@@ -416,6 +416,31 @@ button:disabled { opacity: 0.55; cursor: default; transform: none; }
   line-height: 1.65;
 }
 
+.slip-flip.is-vertical.is-long .slip-text {
+  font-size: clamp(0.76rem, 1.85vh, 0.9rem);
+  line-height: 1.48;
+  letter-spacing: 0.09em;
+}
+
+.slip-flip.is-vertical.is-dense {
+  width: clamp(106px, 16.5vh, 138px);
+}
+
+.slip-flip.is-vertical.is-dense .slip-face {
+  padding: 24px 10px 14px;
+}
+
+.slip-flip.is-vertical.is-dense .slip-text {
+  font-size: clamp(0.68rem, 1.6vh, 0.8rem);
+  line-height: 1.38;
+  letter-spacing: 0.05em;
+}
+
+.slip-flip.is-dense:not(.is-vertical) .slip-text {
+  font-size: clamp(0.76rem, 1.85vh, 0.88rem);
+  line-height: 1.42;
+}
+
 /* Status caption & non-shifting toast */
 .status-hint {
   margin: 8px 0 0;
@@ -429,6 +454,9 @@ button:disabled { opacity: 0.55; cursor: default; transform: none; }
 
 .toast {
   position: fixed;
+  inset: auto;
+  margin: 0;
+  border: 0;
   left: 50%;
   bottom: calc(max(14px, env(safe-area-inset-bottom)) + 66px);
   transform: translateX(-50%);
@@ -605,12 +633,28 @@ textarea {
 }
 
 .sample-chip {
-  min-height: 38px;
-  padding: 5px 10px;
-  font-size: 0.82rem;
+  min-height: var(--tap-min);
+  padding: 8px 12px;
+  font-size: 0.84rem;
   background: rgba(232, 227, 216, 0.7);
   border: 1px solid var(--line);
   border-radius: 999px;
+}
+
+.dialog-status {
+  margin: 4px 0 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 0.86rem;
+  text-align: center;
+  line-height: 1.4;
+}
+.dialog-status[hidden] { display: none; }
+
+.help-share-url {
+  margin-top: 8px;
 }
 
 .micro-note {

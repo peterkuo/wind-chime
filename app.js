@@ -79,12 +79,17 @@ let choice = readLangChoice();
 let currentPaper = 'kinari';
 let currentNote = '';
 let noteRevealed = false;
+let slipIsIncoming = false;
+let draftDirty = false;
 let currentVoice = prefs.voice;
 let soundEnabled = !prefs.muted;
 let breezeOn = false;
+let silentGustCount = 0;
 let draftPaper = 'kinari';
 let toastTimer = 0;
 let breezeTimer = 0;
+const buttonFeedbackTimers = new WeakMap();
+const statusTimers = new WeakMap();
 let audioCtx = null;
 let masterGain = null;
 let noiseBuffer = null;
@@ -112,6 +117,10 @@ const noteInput = el('noteInput');
 const noteCount = el('noteCount');
 const shareUrlWrap = el('shareUrlWrap');
 const shareUrlInput = el('shareUrlInput');
+const helpShareUrlWrap = el('helpShareUrlWrap');
+const helpShareUrlInput = el('helpShareUrlInput');
+const composeStatus = el('composeStatus');
+const helpStatus = el('helpStatus');
 const nativeShareBtn = el('nativeShareBtn');
 
 function currentLang() {
@@ -151,6 +160,7 @@ function translate() {
   el('composeLabel').textContent = currentNote ? t.writeAnother : t.writeSlip;
   el('moreApps').setAttribute('aria-label', t.moreAppsAria);
   el('shareUrlInput').setAttribute('aria-label', t.shareUrlAria);
+  el('helpShareUrlInput').setAttribute('aria-label', t.shareUrlAria);
 
   for (const node of document.querySelectorAll('[data-text]')) {
     const key = node.dataset.text;
@@ -210,15 +220,54 @@ window.addEventListener('languagechange', () => {
   if (!choice) translate();
 });
 
-// --- Toast (non-shifting, ~1.8s) ---
+// --- Toast & in-dialog Top Layer feedback (non-shifting, ~1.85s) ---
 function showToast(msg) {
   if (!toastEl) return;
   clearTimeout(toastTimer);
   toastEl.textContent = msg;
   toastEl.hidden = false;
+  if (typeof toastEl.showPopover === 'function') {
+    try {
+      if (!toastEl.matches(':popover-open')) toastEl.showPopover();
+    } catch {}
+  }
   toastTimer = setTimeout(() => {
+    if (typeof toastEl.hidePopover === 'function') {
+      try {
+        if (toastEl.matches(':popover-open')) toastEl.hidePopover();
+      } catch {}
+    }
     toastEl.hidden = true;
   }, 1850);
+}
+
+function showDialogStatus(statusEl, msg) {
+  if (!statusEl) {
+    showToast(msg);
+    return;
+  }
+  clearTimeout(statusTimers.get(statusEl));
+  statusEl.textContent = msg;
+  statusEl.hidden = false;
+  statusTimers.set(statusEl, setTimeout(() => {
+    statusEl.hidden = true;
+  }, 2200));
+}
+
+function hideDialogStatus(statusEl) {
+  if (!statusEl) return;
+  clearTimeout(statusTimers.get(statusEl));
+  statusEl.hidden = true;
+  statusEl.textContent = '';
+}
+
+function flashButtonCopied(btn, origKey) {
+  if (!btn) return;
+  clearTimeout(buttonFeedbackTimers.get(btn));
+  btn.textContent = `${dict().linkCopied} ✓`;
+  buttonFeedbackTimers.set(btn, setTimeout(() => {
+    btn.textContent = dict()[origKey] || btn.textContent;
+  }, 1850));
 }
 
 // --- URL Hash codec ---
@@ -275,11 +324,14 @@ function isVerticalNote(note) {
 }
 
 function updateSlipView() {
+  const len = charCount(currentNote);
   slipFront.dataset.paper = currentPaper;
   slipBack.dataset.paper = currentPaper;
   slipText.textContent = currentNote;
   slipSeal.toggleAttribute('hidden', !currentNote);
   slipFlip.classList.toggle('is-vertical', Boolean(currentNote && isVerticalNote(currentNote)));
+  slipFlip.classList.toggle('is-long', len > 24);
+  slipFlip.classList.toggle('is-dense', len > 40);
   el('composeLabel').textContent = currentNote ? dict().writeAnother : dict().writeSlip;
 }
 
@@ -556,18 +608,26 @@ function setSlipRevealed(revealed, softSwirl = true) {
   ensurePhysics();
 }
 
-// --- Natural breeze scheduler (discrete gusts, zero silent audio) ---
+// --- Natural breeze scheduler (silent light sway + occasional chime gusts, zero silent audio) ---
 function scheduleNextGust() {
   clearTimeout(breezeTimer);
   if (!breezeOn || document.hidden) return;
-  const delay = 2200 + Math.random() * 4400;
+  const delay = 1600 + Math.random() * 2800;
   breezeTimer = setTimeout(() => {
     if (!breezeOn || document.hidden) return;
-    const strength = 0.34 + Math.random() * 0.42;
     const dir = Math.random() < 0.5 ? -1 : 1;
-    impulseChime(strength, dir, true);
-    if (currentNote && !noteRevealed && Math.random() < 0.72) {
-      setSlipRevealed(true, true);
+    const shouldChime = silentGustCount >= 4 || Math.random() < 0.35;
+    if (shouldChime) {
+      silentGustCount = 0;
+      const strength = 0.36 + Math.random() * 0.44;
+      impulseChime(strength, dir, true);
+      if (currentNote && !noteRevealed && Math.random() < 0.72) {
+        setSlipRevealed(true, true);
+      }
+    } else {
+      silentGustCount++;
+      const strength = 0.14 + Math.random() * 0.2;
+      impulseChime(strength, dir, false);
     }
     scheduleNextGust();
   }, delay);
@@ -578,6 +638,7 @@ function setBreeze(on) {
   breezeBtn.setAttribute('aria-pressed', String(breezeOn));
   clearTimeout(breezeTimer);
   if (breezeOn) {
+    silentGustCount = 0;
     ensureAudio();
     impulseChime(0.56, Math.random() < 0.5 ? 1 : -1, true);
     if (currentNote && !noteRevealed) setSlipRevealed(true, true);
@@ -608,27 +669,33 @@ soundBtn.addEventListener('click', () => {
 // --- Bell & slip pointer interactions (tap, drag, flick) ---
 let dragState = null;
 let suppressNextBellClick = false;
+let suppressNextSlipClick = false;
 
 function handleStagePointerDown(e, targetKind) {
   if (e.button !== undefined && e.button !== 0) return;
-  // Allow native text selection on revealed greeting text
-  if (e.target && e.target.closest && e.target.closest('#slipText')) return;
+  const onText = Boolean(targetKind === 'slip-back' && e.target && e.target.closest && e.target.closest('#slipText'));
   dragState = {
     id: e.pointerId,
     startX: e.clientX,
+    startY: e.clientY,
     lastX: e.clientX,
     moved: false,
-    kind: targetKind
+    kind: targetKind,
+    onText
   };
-  try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
+  if (!onText) {
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
+  }
 }
 
 function handleStagePointerMove(e) {
   if (!dragState || dragState.id !== e.pointerId) return;
   const dx = e.clientX - dragState.lastX;
   const totalDx = e.clientX - dragState.startX;
+  const totalDy = e.clientY - dragState.startY;
   dragState.lastX = e.clientX;
-  if (Math.abs(totalDx) > 6) dragState.moved = true;
+  if (Math.hypot(totalDx, totalDy) > 6) dragState.moved = true;
+  if (dragState.onText) return;
   if (dragState.moved) {
     phys.bellAngle = clamp(phys.bellAngle + dx * 0.22, -26, 26);
     phys.slipAngle = clamp(phys.slipAngle + dx * 0.34, -38, 38);
@@ -640,16 +707,29 @@ function handleStagePointerMove(e) {
 
 function handleStagePointerUp(e) {
   if (!dragState || dragState.id !== e.pointerId) return;
-  const { moved, kind, startX } = dragState;
+  const { moved, kind, startX, onText } = dragState;
   const totalDx = e.clientX - startX;
   dragState = null;
+  if (onText) {
+    const sel = typeof window.getSelection === 'function' ? String(window.getSelection() || '') : '';
+    if (!moved && !sel.trim() && currentNote) {
+      suppressNextSlipClick = true;
+      ensureAudio();
+      setSlipRevealed(!noteRevealed, true);
+      impulseChime(0.42, noteRevealed ? 1 : -1, true);
+    }
+    return;
+  }
   if (moved) {
     if (kind === 'bell') suppressNextBellClick = true;
+    else suppressNextSlipClick = true;
     const dir = totalDx >= 0 ? 1 : -1;
     const strength = clamp(Math.abs(totalDx) / 90, 0.38, 0.96);
     impulseChime(strength, dir, true);
     if (currentNote && !noteRevealed) setSlipRevealed(true, true);
   } else if ((kind === 'slip' || kind === 'slip-back') && currentNote) {
+    suppressNextSlipClick = true;
+    ensureAudio();
     setSlipRevealed(!noteRevealed, true);
     impulseChime(0.42, noteRevealed ? 1 : -1, true);
   }
@@ -664,6 +744,7 @@ bellHit.addEventListener('pointerup', handleStagePointerUp);
 bellHit.addEventListener('pointercancel', () => { dragState = null; });
 
 bellHit.addEventListener('click', () => {
+  ensureAudio();
   if (suppressNextBellClick) {
     suppressNextBellClick = false;
     return;
@@ -680,9 +761,12 @@ slipTrigger.addEventListener('pointermove', handleStagePointerMove);
 slipTrigger.addEventListener('pointerup', handleStagePointerUp);
 slipTrigger.addEventListener('pointercancel', () => { dragState = null; });
 
-slipTrigger.addEventListener('click', e => {
-  // Handle keyboard activation (detail === 0) cleanly without double-toggling after pointerup
-  if (e.detail !== 0) return;
+slipTrigger.addEventListener('click', () => {
+  ensureAudio();
+  if (suppressNextSlipClick) {
+    suppressNextSlipClick = false;
+    return;
+  }
   if (currentNote) {
     setSlipRevealed(!noteRevealed, true);
     impulseChime(0.42, noteRevealed ? 1 : -1, true);
@@ -691,7 +775,7 @@ slipTrigger.addEventListener('click', e => {
   }
 });
 
-// Allow tapping the reverse face margin to flip back while preserving text selection on #slipText
+// Allow tapping anywhere on the reverse face (including #slipText) to flip back when no text is selected
 slipBack.addEventListener('pointerdown', e => handleStagePointerDown(e, 'slip-back'));
 slipBack.addEventListener('pointermove', handleStagePointerMove);
 slipBack.addEventListener('pointerup', e => {
@@ -700,13 +784,24 @@ slipBack.addEventListener('pointerup', e => {
   handleStagePointerUp(e);
 });
 slipBack.addEventListener('pointercancel', () => { dragState = null; });
+slipBack.addEventListener('click', () => {
+  ensureAudio();
+  if (suppressNextSlipClick) {
+    suppressNextSlipClick = false;
+    return;
+  }
+  const sel = typeof window.getSelection === 'function' ? String(window.getSelection() || '') : '';
+  if (sel.trim() || !currentNote) return;
+  setSlipRevealed(!noteRevealed, true);
+  impulseChime(0.42, noteRevealed ? 1 : -1, true);
+});
 
 // Gentle space/enter/F shortcuts when not typing
 document.addEventListener('keydown', e => {
   if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
   if (helpDialog.open || composeDialog.open) return;
   const tag = e.target?.tagName;
-  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) return;
   if (e.key === '?' || (e.shiftKey && e.key === '/')) {
     e.preventDefault();
     helpDialog.showModal();
@@ -714,6 +809,13 @@ document.addEventListener('keydown', e => {
     e.preventDefault();
     setSlipRevealed(!noteRevealed, true);
     impulseChime(0.42, noteRevealed ? 1 : -1, true);
+  } else if ((e.key === ' ' || e.key === 'Enter') && tag !== 'BUTTON' && tag !== 'A') {
+    e.preventDefault();
+    const dir = Math.random() < 0.5 ? 1 : -1;
+    impulseChime(0.82, dir, true);
+    if (currentNote && !noteRevealed) {
+      setSlipRevealed(true, true);
+    }
   }
 });
 
@@ -732,6 +834,7 @@ function renderSwatches() {
     btn.textContent = t['paper_' + id] || id;
     btn.addEventListener('click', () => {
       draftPaper = id;
+      draftDirty = true;
       for (const node of wrap.querySelectorAll('.swatch-btn')) {
         node.setAttribute('aria-pressed', String(node.dataset.paper === draftPaper));
       }
@@ -754,6 +857,7 @@ function renderSamples() {
     chip.textContent = s;
     chip.addEventListener('click', () => {
       noteInput.value = s;
+      draftDirty = true;
       updateNoteCounter();
       updateSharePreviewIfVisible();
     });
@@ -771,7 +875,14 @@ function updateSharePreviewIfVisible() {
   }
 }
 
-async function copyUrlWithFallback(url) {
+async function copyUrlWithFallback(url, options = {}) {
+  const {
+    triggerBtn = null,
+    origKey = null,
+    statusEl = null,
+    urlWrap = shareUrlWrap,
+    urlInput = shareUrlInput
+  } = options;
   let copied = false;
   try {
     if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
@@ -782,26 +893,60 @@ async function copyUrlWithFallback(url) {
     copied = false;
   }
   if (copied) {
-    showToast(dict().linkCopied);
-    shareUrlWrap.hidden = true;
+    if (triggerBtn && origKey) flashButtonCopied(triggerBtn, origKey);
+    if (statusEl) showDialogStatus(statusEl, `${dict().linkCopied} ✓`);
+    else showToast(dict().linkCopied);
+    if (urlWrap) urlWrap.hidden = true;
     return true;
   }
-  shareUrlInput.value = url;
-  shareUrlWrap.hidden = false;
-  shareUrlInput.focus();
-  shareUrlInput.select();
-  showToast(dict().copyManual);
+  if (urlInput && urlWrap) {
+    urlInput.value = url;
+    urlWrap.hidden = false;
+    urlInput.focus();
+    urlInput.select();
+  }
+  if (statusEl) showDialogStatus(statusEl, dict().copyManual);
+  else showToast(dict().copyManual);
   return false;
 }
 
+function applyDraftToStage({ closeDialog = false, chime = true } = {}) {
+  currentPaper = draftPaper;
+  currentNote = trimChars(noteInput.value, MAX_NOTE_CHARS);
+  slipIsIncoming = false;
+  draftDirty = false;
+  writeHashLocally(currentPaper, currentNote, currentVoice);
+  updateSlipView();
+  if (closeDialog) {
+    noteInput.value = '';
+    composeDialog.close();
+  }
+  setSlipRevealed(Boolean(currentNote), true);
+  if (chime) impulseChime(0.76, 1, true);
+}
+
 composeBtn.addEventListener('click', () => {
-  draftPaper = currentPaper;
-  noteInput.value = currentNote;
+  if (slipIsIncoming && currentNote) {
+    draftPaper = 'kinari';
+    noteInput.value = '';
+  } else {
+    draftPaper = currentPaper;
+    noteInput.value = currentNote;
+  }
+  draftDirty = false;
   updateNoteCounter();
   shareUrlWrap.hidden = true;
+  hideDialogStatus(composeStatus);
   nativeShareBtn.hidden = typeof navigator.share !== 'function';
   renderSwatches();
   composeDialog.showModal();
+});
+
+composeDialog.addEventListener('close', () => {
+  if (!draftDirty) {
+    noteInput.value = '';
+  }
+  hideDialogStatus(composeStatus);
 });
 
 noteInput.addEventListener('input', () => {
@@ -809,56 +954,76 @@ noteInput.addEventListener('input', () => {
     ? Array.from(noteInput.value).slice(0, MAX_NOTE_CHARS).join('')
     : noteInput.value;
   if (trimmed !== noteInput.value) noteInput.value = trimmed;
+  draftDirty = true;
   updateNoteCounter();
   updateSharePreviewIfVisible();
 });
 
 el('copyLinkBtn').addEventListener('click', async () => {
   const url = buildShareUrl(draftPaper, noteInput.value, currentVoice);
-  await copyUrlWithFallback(url);
+  applyDraftToStage({ closeDialog: false, chime: true });
+  await copyUrlWithFallback(url, {
+    triggerBtn: el('copyLinkBtn'),
+    origKey: 'copyLink',
+    statusEl: composeStatus,
+    urlWrap: shareUrlWrap,
+    urlInput: shareUrlInput
+  });
 });
 
 nativeShareBtn.addEventListener('click', async () => {
   const url = buildShareUrl(draftPaper, noteInput.value, currentVoice);
+  applyDraftToStage({ closeDialog: false, chime: false });
   if (typeof navigator.share !== 'function') {
-    await copyUrlWithFallback(url);
+    await copyUrlWithFallback(url, {
+      triggerBtn: nativeShareBtn,
+      origKey: 'share',
+      statusEl: composeStatus,
+      urlWrap: shareUrlWrap,
+      urlInput: shareUrlInput
+    });
     return;
   }
   try {
     await navigator.share({ title: dict().appTitle, url });
   } catch (err) {
     if (err && err.name === 'AbortError') return;
-    await copyUrlWithFallback(url);
+    await copyUrlWithFallback(url, {
+      triggerBtn: el('copyLinkBtn'),
+      origKey: 'copyLink',
+      statusEl: composeStatus,
+      urlWrap: shareUrlWrap,
+      urlInput: shareUrlInput
+    });
   }
 });
 
 el('applyLocalBtn').addEventListener('click', () => {
-  currentPaper = draftPaper;
-  currentNote = trimChars(noteInput.value, MAX_NOTE_CHARS);
-  writeHashLocally(currentPaper, currentNote, currentVoice);
-  updateSlipView();
-  composeDialog.close();
-  setSlipRevealed(Boolean(currentNote), true);
-  impulseChime(0.76, 1, true);
+  applyDraftToStage({ closeDialog: true, chime: true });
 });
 
 el('blankBtn').addEventListener('click', () => {
   draftPaper = 'kinari';
   noteInput.value = '';
-  currentPaper = 'kinari';
-  currentNote = '';
+  draftDirty = true;
   updateNoteCounter();
-  writeHashLocally('kinari', '', currentVoice);
-  updateSlipView();
-  setSlipRevealed(false, false);
   renderSwatches();
   shareUrlWrap.hidden = true;
+  hideDialogStatus(composeStatus);
+  noteInput.focus();
 });
 
 // --- Help dialog & voice selector ---
 el('help').addEventListener('click', () => {
   syncVoiceButtons();
+  helpShareUrlWrap.hidden = true;
+  hideDialogStatus(helpStatus);
   helpDialog.showModal();
+});
+
+helpDialog.addEventListener('close', () => {
+  helpShareUrlWrap.hidden = true;
+  hideDialogStatus(helpStatus);
 });
 
 function syncVoiceButtons() {
@@ -889,7 +1054,13 @@ for (const id of ['voiceClassic', 'voiceDeep', 'voiceCrisp']) {
 
 el('helpShareBtn').addEventListener('click', async () => {
   const url = buildShareUrl(currentPaper, currentNote, currentVoice);
-  await copyUrlWithFallback(url);
+  await copyUrlWithFallback(url, {
+    triggerBtn: el('helpShareBtn'),
+    origKey: 'copyCurrentUrl',
+    statusEl: helpStatus,
+    urlWrap: helpShareUrlWrap,
+    urlInput: helpShareUrlInput
+  });
 });
 
 // --- Error escape actions ---
@@ -937,6 +1108,7 @@ window.addEventListener('hashchange', () => {
   const incoming = parseHashState();
   currentPaper = incoming.paper;
   currentNote = incoming.note;
+  slipIsIncoming = Boolean(incoming.note);
   if (incoming.voice) {
     currentVoice = incoming.voice;
     syncVoiceButtons();
@@ -950,6 +1122,7 @@ window.addEventListener('hashchange', () => {
 const initial = parseHashState();
 currentPaper = initial.paper;
 currentNote = initial.note;
+slipIsIncoming = Boolean(initial.note);
 if (initial.voice) currentVoice = initial.voice;
 soundBtn.setAttribute('aria-pressed', String(soundEnabled));
 syncVoiceButtons();

@@ -36,7 +36,7 @@
     <header class="topbar">
       <div class="brand-group">
         <strong id="appTitle" data-text="appTitle">Iron Wind Chime</strong>
-        <small class="release-stamp" dir="ltr"><span id="version">v001 · Beta</span> <span class="author-tag">by TaiOne</span></small>
+        <small class="release-stamp" dir="ltr"><span id="version">v002 · Beta</span> <span class="author-tag">by TaiOne</span></small>
       </div>
       <div class="topbar-actions">
         <select id="language" aria-label="Language"></select>
@@ -141,7 +141,7 @@
       </div>
 
       <p id="statusHint" class="status-hint" role="status" aria-live="polite" data-text="hintBlank">Tap or flick the chime</p>
-      <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+      <div id="toast" class="toast" popover="manual" role="status" aria-live="polite" hidden></div>
     </main>
 
     <nav class="dock" aria-label="Controls">
@@ -214,6 +214,7 @@
         <button id="applyLocalBtn" class="btn-soft" type="button" data-text="previewSlip">Hang it</button>
         <button id="blankBtn" class="btn-ghost" type="button" data-text="clear">Clear</button>
       </div>
+      <p id="composeStatus" class="dialog-status" role="status" aria-live="polite" hidden></p>
     </div>
   </dialog>
 
@@ -234,6 +235,10 @@
       <div class="help-share-row">
         <button id="helpShareBtn" class="btn-soft" type="button" data-text="copyCurrentUrl">Copy current chime link</button>
       </div>
+      <div id="helpShareUrlWrap" class="share-url-wrap help-share-url" hidden>
+        <input id="helpShareUrlInput" type="text" readonly dir="ltr" aria-label="Share URL">
+      </div>
+      <p id="helpStatus" class="dialog-status" role="status" aria-live="polite" hidden></p>
     </section>
 
     <section class="help-section help-prose">
