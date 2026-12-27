@@ -73,3 +73,5 @@ node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs wind-chime
 ## 已知限制與下一步
 - 下一步：待 GitHub 建倉冷卻結束（`gh-throttle.mjs`），建立公開儲存庫 `peterkuo/wind-chime`、推送 `main`、啟用 Pages、驗證線上 200、送入公開目錄投遞箱、刷新 Local 清單、更新本檔紀錄並釋放寫入鎖。
 - 日後轉正（移除 `Beta`）前須先通過 5 角色黑盒假人驗貨（Persona QA）。
+
+- 2026-12-27 (v003): 依 R105/R154 補齊 `[hidden] { display: none !important; }` / `#toast:not(:popover-open):not(.show)` 防護，`stability-lint` 0 錯誤與 `stability-smoke` 8/8 通過。
