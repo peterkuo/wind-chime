@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./real-backdrop.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
   <script defer src="./download.js"></script>
@@ -32,14 +33,14 @@
     </div>
   </div>
 
-  <div class="app-shell">
+  <div id="stage" class="app-shell">
     <header class="topbar">
       <div class="brand-group">
         <strong id="appTitle" data-text="appTitle">Iron Wind Chime</strong>
         <small class="release-stamp" dir="ltr"><span id="version">v002 · Beta</span> <span class="author-tag">by TaiOne</span></small>
       </div>
       <div class="topbar-actions">
-        <select id="language" aria-label="Language"></select>
+
         <button id="help" class="icon-btn" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
       </div>
     </header>
@@ -180,50 +181,15 @@
     </nav>
   </div>
 
-  <!-- Compose & Share Dialog -->
-  <dialog id="composeDialog" class="sheet" aria-labelledby="composeTitle">
-    <form method="dialog" class="sheet-header">
-      <h2 id="composeTitle" data-text="composeTitle">Write a slip</h2>
-      <button id="composeClose" class="icon-btn" type="submit" aria-label="Close">×</button>
-    </form>
-
-    <div class="sheet-body">
-      <fieldset class="field-group">
-        <legend data-text="paperColor">Washi paper</legend>
-        <div id="paperSwatches" class="swatch-grid"></div>
-      </fieldset>
-
-      <div class="field-group">
-        <div class="label-row">
-          <label for="noteInput" data-text="noteLabel">Short note</label>
-          <span id="noteCount" class="char-count" dir="ltr">0/60</span>
-        </div>
-        <textarea id="noteInput" rows="2" maxlength="60" placeholder="A short note (optional)"></textarea>
-        <div id="sampleNotes" class="sample-chips" aria-label="Examples"></div>
-      </div>
-
-      <p id="composeHint" class="micro-note" data-text="hashPrivacy">Your note lives only inside the link hash (#) and is never uploaded. Avoid private secrets.</p>
-
-      <div id="shareUrlWrap" class="share-url-wrap" hidden>
-        <input id="shareUrlInput" type="text" readonly dir="ltr" aria-label="Share URL">
-      </div>
-
-      <div class="sheet-actions">
-        <button id="copyLinkBtn" class="btn-solid" type="button" data-text="copyLink">Copy link</button>
-        <button id="nativeShareBtn" class="btn-soft" type="button" data-text="share" hidden>Share</button>
-        <button id="applyLocalBtn" class="btn-soft" type="button" data-text="previewSlip">Hang it</button>
-        <button id="blankBtn" class="btn-ghost" type="button" data-text="clear">Clear</button>
-      </div>
-      <p id="composeStatus" class="dialog-status" role="status" aria-live="polite" hidden></p>
-    </div>
-  </dialog>
-
   <!-- Help & Preferences Dialog -->
   <dialog id="helpDialog" class="sheet" aria-labelledby="guide">
     <form method="dialog" class="sheet-header">
       <h2 id="guide" data-text="help">Help</h2>
       <button id="close" class="icon-btn" type="submit" aria-label="Close">×</button>
     </form>
+    <div class="lang-row">
+      <select id="language" aria-label="Language"></select>
+    </div>
 
     <section class="help-section">
       <h3 data-text="prefsTitle">Tone &amp; preferences</h3>
@@ -232,7 +198,7 @@
         <button id="voiceDeep" class="seg-btn" type="button" data-voice="deep" aria-pressed="false" data-text="voiceDeep">Deep Bell</button>
         <button id="voiceCrisp" class="seg-btn" type="button" data-voice="crisp" aria-pressed="false" data-text="voiceCrisp">High Crisp</button>
       </div>
-      <div class="help-share-row">
+      <div id="share" class="help-share-row">
         <button id="helpShareBtn" class="btn-soft" type="button" data-text="copyCurrentUrl">Copy current chime link</button>
       </div>
       <div id="helpShareUrlWrap" class="share-url-wrap help-share-url" hidden>
@@ -242,9 +208,10 @@
     </section>
 
     <section class="help-section help-prose">
-      <p data-text="helpRing"></p>
-      <p data-text="helpAudio"></p>
-      <p data-text="helpShare"></p>
+      <p data-text="helpRing">Tap or flick the iron bell to hear its synthesized overtones and sway the slip. Turn on Breeze for quiet natural gusts.</p>
+      <p data-text="helpAudio">Sound is synthesized locally via WebAudio with zero audio files. On phones, a silent switch or switching tabs may pause audio.</p>
+      <p data-text="helpShare">Choose a washi color and short note to encode into the URL hash (#). Nothing is uploaded. Revealed text can be selected and copied freely.</p>
+      <p data-text="helpBackdrop">Import, drag, or paste a real window or room photo under ? → Background, then use Adjust framing to align position and depth blur before locking.</p>
     </section>
 
     <!-- web:install -->
@@ -277,6 +244,44 @@
         <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
       </div>
     </footer>
+  </dialog>
+
+  <!-- Compose & Share Dialog -->
+  <dialog id="composeDialog" class="sheet" aria-labelledby="composeTitle">
+    <form method="dialog" class="sheet-header">
+      <h2 id="composeTitle" data-text="composeTitle">Write a slip</h2>
+      <button id="composeClose" class="icon-btn" type="submit" aria-label="Close">×</button>
+    </form>
+
+    <div class="sheet-body">
+      <fieldset class="field-group">
+        <legend data-text="paperColor">Washi paper</legend>
+        <div id="paperSwatches" class="swatch-grid"></div>
+      </fieldset>
+
+      <div class="field-group">
+        <div class="label-row">
+          <label for="noteInput" data-text="noteLabel">Short note</label>
+          <span id="noteCount" class="char-count" dir="ltr">0/60</span>
+        </div>
+        <textarea id="noteInput" rows="2" placeholder="A short note (optional)"></textarea>
+        <div id="sampleNotes" class="sample-chips" aria-label="Examples"></div>
+      </div>
+
+      <p id="composeHint" class="micro-note" data-text="hashPrivacy">Your note lives only inside the link hash (#) and is never uploaded. Avoid private secrets.</p>
+
+      <div id="shareUrlWrap" class="share-url-wrap" hidden>
+        <input id="shareUrlInput" type="text" readonly dir="ltr" aria-label="Share URL">
+      </div>
+
+      <div class="sheet-actions">
+        <button id="copyLinkBtn" class="btn-solid" type="button" data-text="copyLink">Copy link</button>
+        <button id="nativeShareBtn" class="btn-soft" type="button" data-text="share" hidden>Share</button>
+        <button id="applyLocalBtn" class="btn-soft" type="button" data-text="previewSlip">Hang it</button>
+        <button id="blankBtn" class="btn-ghost" type="button" data-text="clear">Clear</button>
+      </div>
+      <p id="composeStatus" class="dialog-status" role="status" aria-live="polite" hidden></p>
+    </div>
   </dialog>
 </body>
 </html>

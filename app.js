@@ -174,6 +174,7 @@ function translate() {
   setFormattedText(document.querySelector('[data-text="helpRing"]'), t.helpRing);
   setFormattedText(document.querySelector('[data-text="helpAudio"]'), t.helpAudio);
   setFormattedText(document.querySelector('[data-text="helpShare"]'), t.helpShare);
+  setFormattedText(document.querySelector('[data-text="helpBackdrop"]'), t.helpBackdrop);
 
   const fb = el('feedback');
   if (fb) {
@@ -671,7 +672,41 @@ let dragState = null;
 let suppressNextBellClick = false;
 let suppressNextSlipClick = false;
 
+function hideToast() {
+  if (!toastEl) return;
+  clearTimeout(toastTimer);
+  if (typeof toastEl.hidePopover === 'function') {
+    try {
+      if (toastEl.matches(':popover-open')) toastEl.hidePopover();
+    } catch {}
+  }
+  toastEl.hidden = true;
+}
+
+// --- Real-world backdrop framing (R230 mode: 'dom', top window-edge hang, no desk contact shadow) ---
+const helpDlg = document.getElementById('helpDialog') || document.querySelector('dialog[aria-labelledby="guide"]');
+const stageAnchor = document.querySelector('#chimeStage .stage-anchor');
+const backdrop = typeof createRealBackdrop === 'function' ? createRealBackdrop({
+  slug: 'wind-chime',
+  mode: 'dom',
+  anchor: 'top',
+  domContactShadow: false,
+  dialog: helpDlg,
+  stageEl: stageAnchor,
+  showToast,
+  onChange: () => { applyPhysicsTransforms(); },
+  onEnterFraming: () => {
+    hideToast();
+    document.documentElement.classList.add('is-framing');
+  },
+  onExitFraming: () => {
+    document.documentElement.classList.remove('is-framing');
+  }
+}) : null;
+globalThis.webAppCanReload = () => !(backdrop && backdrop.isFraming());
+
 function handleStagePointerDown(e, targetKind) {
+  if (backdrop && backdrop.isFraming()) return;
   if (e.button !== undefined && e.button !== 0) return;
   const onText = Boolean(targetKind === 'slip-back' && e.target && e.target.closest && e.target.closest('#slipText'));
   dragState = {
@@ -798,6 +833,7 @@ slipBack.addEventListener('click', () => {
 
 // Gentle space/enter/F shortcuts when not typing
 document.addEventListener('keydown', e => {
+  if (backdrop && backdrop.isFraming()) return;
   if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
   if (helpDialog.open || composeDialog.open) return;
   const tag = e.target?.tagName;
@@ -885,8 +921,8 @@ async function copyUrlWithFallback(url, options = {}) {
   } = options;
   let copied = false;
   try {
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-      await navigator.clipboard.writeText(url);
+    if (navigator.clipboard?.writeText || document.execCommand) {
+      await copyWithFallback(url);
       copied = true;
     }
   } catch {
@@ -1067,6 +1103,7 @@ el('helpShareBtn').addEventListener('click', async () => {
 el('errorReset').addEventListener('click', () => {
   try { localStorage.removeItem(STORAGE_KEY); } catch {}
   try { localStorage.removeItem(LANG_KEY); } catch {}
+  try { localStorage.removeItem('wind-chime.backdropCfg'); } catch {}
   history.go(0);
 });
 
@@ -1134,4 +1171,25 @@ if (currentNote) {
   ensurePhysics();
 } else {
   applyPhysicsTransforms();
+}
+
+async function copyWithFallback(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return;
+  } catch {
+    const previous = document.activeElement;
+    const field = document.createElement('textarea');
+    field.readOnly = true;
+    field.value = text;
+    field.style.cssText = 'position:fixed;inset:0 auto auto 0;width:1px;height:1px;opacity:0';
+    (document.querySelector('dialog:modal') || document.body).appendChild(field);
+    try {
+      field.select();
+      if (!document.execCommand('copy')) throw Error('Copy unavailable');
+    } finally {
+      field.remove();
+      previous?.focus({preventScroll:true});
+    }
+  }
 }

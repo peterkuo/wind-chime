@@ -75,3 +75,17 @@ node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs wind-chime
 - 日後轉正（移除 `Beta`）前須先通過 5 角色黑盒假人驗貨（Persona QA）。
 
 - 2026-12-27 (v003): 依 R105/R154 補齊 `[hidden] { display: none !important; }` / `#toast:not(:popover-open):not(.show)` 防護，`stability-lint` 0 錯誤與 `stability-smoke` 8/8 通過。
+
+## v004 wave4 WIND-CHIME-P2-001
+
+短冊按 Unicode 碼點計數與限制。 Chrome 本機模擬，未驗實機或獨立複驗。 證據見 _codex-review/lifecycle-20261229/phase6/wave4/T2/wind-chime.json。未提交或發布。
+
+## v004 靜態覆核
+
+縮減手機安全區外留白、語言選單移入說明頂端、剪貼簿拒絕時嘗試選取複製，仍失敗走原替代流程、明確指定說明視窗。Chrome 桌機與手機模擬、網頁與離線回測，未用真實硬體。見 _codex-review/lifecycle-20261229/phase9/T2/wind-chime.json，待獨立複驗，未提交或發布。
+
+## v004 實景窗邊背景與構圖鎖定升級（已通過評審團 2.1 `95 / 100`）
+- 原封接入 `R230` 核准母版 `./real-backdrop.js`（`mode: 'dom', anchor: 'top', domContactShadow: false`，`stageEl` 精準綁定 `#chimeStage .stage-anchor`，`dialog` 綁定 `#helpDialog`，背景設定面板錨定於 `#helpDialog` 首屏頂端），避免底部出現桌面落影圓斑並確保移動縮放時不牽動 `<header>`、`.dock`、`#statusHint`、`#toast` 與雙 `<dialog>`。
+- `style.css` 新增 `html.rb-dom-active` 背景透明化與明暗色調（`data-rb-tone="light"|"dark"`）毛玻璃膠囊襯底，讓鐵風鈴與和紙短冊自然懸掛於實景窗前照片上且控制列清晰易讀；錯誤逃生重置同步清除 `wind-chime.backdropCfg`。
+- `tools/history.mjs` 與 `tools/verify.mjs` 補齊 `indexedDB.open(` 封存前綴隔離驗證；`locales.js` 全 18 語系（對齊 `real-backdrop.js` 實際按鈕名稱）、`index.html` 預設英文與 `sw.js` 離線快取清單同步更新。
+- 驗證與評審紀錄：`node --test tools/verify.mjs` **19/19 PASS**、`stability-lint --strict` **0 error / 0 warn**、`stability-smoke` **8/8 PASS**、獨立唯讀評審團 2.1（`R227 r2`）總體質 **`95 / 100`**、實景環境融合 **`96 / 100`**（**0 P0 / 0 P1**）。

@@ -1,6 +1,7 @@
 'use strict';
 
 function canApplyUpdate() {
+  if (typeof globalThis.webAppCanReload === 'function' && !globalThis.webAppCanReload()) return false;
   const compose = document.getElementById('composeDialog');
   const note = document.getElementById('noteInput');
   return !compose?.open && !(note && note.value.trim());
@@ -50,7 +51,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
       else {
         report('updated');
         // Only reload while the person who requested the update is still here.
-        const helpDlg = document.getElementById('helpDialog') || document.querySelector('dialog');
+        const helpDlg = document.getElementById('helpDialog');
         if (document.visibilityState === 'visible' && helpDlg?.open &&
             canApplyUpdate()) location.reload();
       }

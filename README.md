@@ -11,6 +11,7 @@ A quiet cast-iron wind chime (*Nambu Tekki furin*) and plain washi paper slip (*
 - **Coupled pendulum & slip physics.** Tap or flick the bell left and right, or toggle **Breeze** for gentle, intermittent natural gusts. Motion pauses cleanly when hidden and honors `prefers-reduced-motion`.
 - **Private URL-hash greetings.** Open **Write slip** to pick one of six low-saturation washi paper colors and optionally enter a short note (up to 60 characters). Everything is encoded strictly in the `#` fragment—never uploaded, never stored in query parameters, and never sent to analytics.
 - **One-hand serene opening.** Recipients open the link directly to a swaying chime. Tapping the bell or letting a breeze pass rings the iron chime and smoothly rotates the slip to reveal the note. Text on the revealed slip can be selected and copied freely. Leave the note blank for pure listening.
+- **Real-world window backdrop & framing.** Import, drag-and-drop, or paste a photo of your own window or room under **? → Background**, adjust chime suspension alignment, scale, and depth-of-field blur, then lock the framing locally on your device.
 
 ## URL hash parameters
 
@@ -25,7 +26,7 @@ Short aliases `p` (color) and `m` (text) are also accepted. Avoid placing sensit
 ## Privacy and page views
 
 - All audio synthesis and interaction run locally in the browser. Zero external runtime dependencies or CDNs.
-- Only language, tone voice, and mute preference are stored in `localStorage` (`schemaVersion: 1`). Received greeting text is not written to `localStorage` or `document.title`.
+- Only language, tone voice, mute preference, and optional local background framing settings are stored locally (`localStorage` + IndexedDB for your local backdrop photo, never uploaded). Received greeting text is not written to `localStorage` or `document.title`.
 - On the official site, [GoatCounter](https://www.goatcounter.com/help/privacy) counts online page views under the fixed path `/wind-chime/` with a fixed title and random cache buster. URL parameters, hash fragments, notes, and user actions are excluded. Local previews, offline launches, and downloaded files skip counting.
 - No silent audio or wake-lock loops are used. On phones, a hardware silent switch or switching tabs may mute audio.
 
